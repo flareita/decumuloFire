@@ -561,8 +561,11 @@ ricordati tra un avvio e l'altro.
 (gruppo Intesa Sanpaolo), di solito chiamato `patrimonio.xls`.
 
 **Come si usa**: menu *File › Importa Fideuram…* (oppure il pulsante *Importa* e poi *Fideuram* nel
-selettore), si indica il percorso del file e si preme *Importa*. Se il file è in `~/Downloads/patrimonio.xls`
-il percorso è già proposto.
+selettore), si sceglie il file con *Sfoglia…* (o si scrive il percorso) e si preme *Importa*. Se il file è
+in `~/Downloads/patrimonio.xls` il percorso è già proposto. Su Windows e macOS il file si può anche
+**trascinare sulla finestra**: si apre la finestra di import già compilata e l'import parte solo con
+*Importa*, perché sostituisce il portafoglio. Su Linux il trascinamento non è disponibile e *Sfoglia…* usa
+il portale del desktop (xdg-desktop-portal), presente su GNOME e KDE.
 
 **Cosa legge**:
 
@@ -590,6 +593,8 @@ l'app ricava i ticker Yahoo dagli ISIN e scarica i prezzi.
 
 Con una banca diversa da Fideuram si usa **importCSV**: un file CSV con una **riga di intestazione** e una riga
 per ogni posizione. Menu *File › Importa CSV generico…* (o *Importa* e poi *CSV generico* nel selettore).
+Il file si sceglie con *Sfoglia…* oppure, su Windows e macOS, si trascina sulla finestra: un file `.csv`
+apre direttamente l'import CSV generico.
 
 ### Formato
 

@@ -1087,6 +1087,9 @@ export component AppWindow inherits Window {
 
     callback refresh();
     callback do-import(string);
+    callback browse-import();
+    // Files can be dropped on the window (not on Linux/Wayland).
+    in property <bool> can-drop;
     callback save-config();
     callback revert-config();
     callback add-row();
@@ -1277,8 +1280,8 @@ export component AppWindow inherits Window {
         background: Theme.overlay;
         TouchArea { }
         Rectangle {
-            width: Theme.z(620px);
-            height: Theme.z(250px);
+            width: Theme.z(660px);
+            height: Theme.z(255px);
             background: Theme.panel;
             border-radius: Theme.z(10px);
             border-width: Theme.z(1px);
@@ -1303,21 +1306,27 @@ export component AppWindow inherits Window {
                 }
                 Text {
                     text: root.import-kind == 1
-                        ? "Percorso del file CSV con intestazione: nome;isin;ticker;tipo;quantita;pmc;prezzo (vedi esempi/portafoglio_esempio.csv). Il portafoglio attuale verrà sostituito, aliquote e impostazioni FIRE restano."
-                        : "Percorso dell'export 'patrimonio' di Fideuram (.xls / .xlsx). Il portafoglio attuale verrà sostituito, aliquote e impostazioni FIRE restano.";
+                        ? "File CSV con intestazione: nome;isin;ticker;tipo;quantita;pmc;prezzo (vedi esempi/portafoglio_esempio.csv). Il portafoglio attuale verrà sostituito, aliquote e impostazioni FIRE restano." + (root.can-drop ? " Il file si può anche trascinare sulla finestra." : "")
+                        : "Export 'patrimonio' di Fideuram (.xls / .xlsx). Il portafoglio attuale verrà sostituito, aliquote e impostazioni FIRE restano." + (root.can-drop ? " Il file si può anche trascinare sulla finestra." : "");
                     color: Theme.muted;
                     font-size: Theme.z(12px);
                     wrap: word-wrap;
                 }
-                if root.import-kind == 0: LineEdit {
-                    text <=> root.import-path;
-                    placeholder-text: "/Users/utente/Downloads/patrimonio.xls";
-                    accepted => { root.do-import(root.import-path); }
-                }
-                if root.import-kind == 1: LineEdit {
-                    text <=> root.import-path-csv;
-                    placeholder-text: "/Users/utente/Downloads/portafoglio.csv";
-                    accepted => { root.do-import(root.import-path-csv); }
+                HorizontalLayout {
+                    spacing: Theme.z(10px);
+                    if root.import-kind == 0: LineEdit {
+                        horizontal-stretch: 1;
+                        text <=> root.import-path;
+                        placeholder-text: "/Users/utente/Downloads/patrimonio.xls";
+                        accepted => { root.do-import(root.import-path); }
+                    }
+                    if root.import-kind == 1: LineEdit {
+                        horizontal-stretch: 1;
+                        text <=> root.import-path-csv;
+                        placeholder-text: "/Users/utente/Downloads/portafoglio.csv";
+                        accepted => { root.do-import(root.import-path-csv); }
+                    }
+                    Button { text: "Sfoglia…"; clicked => { root.browse-import(); } }
                 }
                 HorizontalLayout {
                     spacing: Theme.z(10px);

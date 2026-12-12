@@ -858,6 +858,63 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     {
+        // "Sfoglia…": native file dialog, filtered by the import kind, starting from the current path.
+        let weak = ui.as_weak();
+        ui.on_browse_import(move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let csv = ui.get_import_kind() == IMPORT_CSV;
+            let current = if csv { ui.get_import_path_csv() } else { ui.get_import_path() };
+            let mut dialog = rfd::FileDialog::new().set_title(if csv { "Importa CSV generico" } else { "Importa Fideuram" });
+            dialog = if csv {
+                dialog.add_filter("CSV", &["csv", "CSV", "txt"])
+            } else {
+                dialog.add_filter("Export Fideuram", &["xls", "xlsx", "XLS", "XLSX"])
+            };
+            let dir = Path::new(current.as_str()).parent().filter(|d| d.is_dir()).map(Path::to_path_buf);
+            if let Some(dir) = dir.or_else(|| Some(home_dir().join("Downloads")).filter(|d| d.is_dir())) {
+                dialog = dialog.set_directory(dir);
+            }
+            match dialog.pick_file() {
+                Some(file) => {
+                    let file: SharedString = file.display().to_string().into();
+                    if csv {
+                        ui.set_import_path_csv(file);
+                    } else {
+                        ui.set_import_path(file);
+                    }
+                }
+                // Cancelled, or no file dialog available (Linux without xdg-desktop-portal).
+                None => ui.set_status("Nessun file scelto: se la finestra di ricerca non si è aperta il percorso si può scrivere a mano.".into()),
+            }
+        });
+    }
+
+    {
+        // Drag and drop (Windows and macOS: winit does not deliver dropped files on Wayland).
+        // The file only fills the import dialog: importing replaces the portfolio, so it waits for "Importa".
+        use slint::winit_030::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
+        let weak = ui.as_weak();
+        ui.window().on_winit_window_event(move |_, event| {
+            if let WindowEvent::DroppedFile(path) = event {
+                if let Some(ui) = weak.upgrade() {
+                    let file = path.display().to_string();
+                    let kind = import_kind_for(&file);
+                    ui.set_import_kind(kind);
+                    if kind == IMPORT_CSV {
+                        ui.set_import_path_csv(file.into());
+                    } else {
+                        ui.set_import_path(file.into());
+                    }
+                    ui.set_show_import(true);
+                }
+                return EventResult::PreventDefault;
+            }
+            EventResult::Propagate
+        });
+        ui.set_can_drop(cfg!(not(target_os = "linux")));
+    }
+
+    {
         let (app, weak) = (app.clone(), ui.as_weak());
         ui.on_do_import(move |path| {
             let Some(ui) = weak.upgrade() else { return };

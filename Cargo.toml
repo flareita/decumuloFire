@@ -1,16 +1,17 @@
 [package]
 name = "decumulofire"
-version = "1.7.0"
+version = "1.7.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "decumuloFire: portfolio dashboard and FIRE decumulation manager (importFideuram / importCSV + Yahoo Finance prices)"
 
 [dependencies]
-slint = { version = "1.18", default-features = false, features = ["std", "compat-1-2", "renderer-software"] }
+slint = { version = "1.18", default-features = false, features = ["std", "compat-1-2", "renderer-software", "unstable-winit-030"] }
 calamine = "0.38"
 ureq = { version = "2.12", features = ["json"] }
 serde_json = "1"
 chrono = "0.4"
+rfd = "0.18"
 
 # Linux (WSLg): Wayland only, fontconfig loaded at runtime (no dev headers / pkg-config needed)
 [target.'cfg(target_os = "linux")'.dependencies]
