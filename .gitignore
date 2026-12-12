@@ -1,0 +1,14 @@
+# build
+/target/
+/dist/
+
+# dati personali del portafoglio (mai su git)
+portfolio.ini
+*.ini.tmp
+decumulofire-crash.log
+
+# archivi locali
+/archive/
+
+# macOS
+.DS_Store

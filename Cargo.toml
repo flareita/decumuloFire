@@ -1,0 +1,30 @@
+[package]
+name = "decumulofire"
+version = "1.7.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "decumuloFire: portfolio dashboard and FIRE decumulation manager (importFideuram / importCSV + Yahoo Finance prices)"
+
+[dependencies]
+slint = { version = "1.18", default-features = false, features = ["std", "compat-1-2", "renderer-software"] }
+calamine = "0.38"
+ureq = { version = "2.12", features = ["json"] }
+serde_json = "1"
+chrono = "0.4"
+
+# Linux (WSLg): Wayland only, fontconfig loaded at runtime (no dev headers / pkg-config needed)
+[target.'cfg(target_os = "linux")'.dependencies]
+slint = { version = "1.18", default-features = false, features = ["backend-winit-wayland"] }
+i-slint-common = { version = "=1.18.1", features = ["fontconfig-dlopen"] }
+
+# macOS / Windows: native winit backend (AppKit on macOS)
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+slint = { version = "1.18", default-features = false, features = ["backend-winit"] }
+
+[build-dependencies]
+slint-build = "1.18"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

@@ -1,0 +1,7 @@
+nome;isin;ticker;tipo;quantita;pmc;prezzo
+iShares Core MSCI World;IE00B4L5Y983;SWDA.MI;Stock;2500;82,40;
+Vanguard FTSE All-World Acc;IE00BK5BQT80;VWCE.DE;Stock;1200;105,10;
+iShares Core Euro Govt Bond;IE00B4WXJJ64;;BondGov;900;118,75;
+Xtrackers II Eurozone Govt Bond 1C;LU0290355717;;BondGov;450;225,30;
+Invesco Physical Gold;IE00B579F325;SGLD.MI;Gold;300;165,00;
+Liquidità;;;Cash;25000;;

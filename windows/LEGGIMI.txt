@@ -1,0 +1,30 @@
+decumuloFire per Windows (64 bit)
+=================================
+
+Avvio
+  Scompatta lo zip in una cartella a tua scelta e fai doppio clic su decumuloFire.exe.
+  Al primo avvio Windows SmartScreen può mostrare "Windows ha protetto il PC":
+  l'eseguibile non è firmato. Clicca "Ulteriori informazioni" e poi "Esegui comunque".
+
+Primo utilizzo
+  File > Importa Fideuram...       importa l'export "patrimonio" (.xls / .xlsx) di Fideuram
+  File > Importa CSV generico...  importa un CSV generico (vedi esempi\portafoglio_esempio.csv)
+
+Dati
+  Il portafoglio è salvato in %APPDATA%\decumuloFire\portfolio.ini
+  (per aprire la cartella: Win+R, scrivi %APPDATA%\decumuloFire e premi Invio).
+
+Riga di comando (opzionale)
+  decumuloFire.exe --import C:\percorso\portafoglio.csv
+  decumuloFire.exe --check      aggiorna i dati e stampa riepilogo, revisione e piano di vendita
+
+Avvertenze
+  decumuloFire è uno strumento di calcolo personale. Non è una consulenza finanziaria,
+  fiscale o previdenziale e non è una raccomandazione a comprare o vendere.
+  Le regole fiscali sono semplificate e i prezzi arrivano da Yahoo Finance tramite
+  un'interfaccia non ufficiale: controlla sempre le cifre prima di vendere.
+  Le decisioni restano tue. Progetto indipendente, non affiliato a Fideuram, Yahoo o BCE.
+
+Licenza
+  Software libero con licenza GNU GPL versione 3 o successiva (vedi LICENSE.txt),
+  fornito senza alcuna garanzia.

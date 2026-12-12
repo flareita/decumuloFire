@@ -1,0 +1,1489 @@
+import { Button, LineEdit, ComboBox, ListView, ScrollView, Spinner, Palette } from "std-widgets.slint";
+
+export struct PositionRow {
+    name: string,
+    ticker: string,
+    isin: string,
+    kind: string,
+    price: string,
+    change: string,
+    change-pct: string,
+    change-sign: int,
+    qty: string,
+    pmc: string,
+    value: string,
+    gain: string,
+    gain-pct: string,
+    gain-sign: int,
+    tax-unit: string,
+    tax-sale: string,
+    weight: string,
+    weight-f: float,
+    live: bool,
+}
+
+export struct EditRow {
+    name: string,
+    isin: string,
+    ticker: string,
+    kind: string,
+    qty: string,
+    pmc: string,
+}
+
+export struct RuleRow {
+    title: string,
+    detail: string,
+    state: int,
+}
+
+export struct SaleRow {
+    name: string,
+    ticker: string,
+    kind: string,
+    units: string,
+    price: string,
+    gross: string,
+    tax: string,
+    net: string,
+    reason: string,
+}
+
+export struct FireView {
+    age: string,
+    age-sub: string,
+    value: string,
+    ath-sub: string,
+    wr: string,
+    wr-sign: int,
+    limits: string,
+    limits-sub: string,
+    limits-sign: int,
+    inflation: string,
+    inflation-sub: string,
+    ret12m: string,
+    ret12m-sub: string,
+    ret12m-sign: int,
+    withdrawal: string,
+    withdrawal-sub: string,
+    period-amount: string,
+    period-sub: string,
+    review-header: string,
+    indexed: string,
+    current: string,
+    proposed: string,
+    summary: string,
+    started: bool,
+    review-due: bool,
+    plan-title: string,
+    plan-need: string,
+    plan-cash: string,
+    plan-raise: string,
+    plan-note: string,
+    plan-gross: string,
+    plan-tax: string,
+    plan-net: string,
+    plan-cash-after: string,
+    plan-warning: string,
+    data-status: string,
+}
+
+export global Theme {
+    in-out property <bool> dark: true;
+    in-out property <float> zoom: 1.0;
+    // Scales a design pixel by the interface zoom (no window scale-factor changes).
+    pure public function z(v: length) -> length {
+        return v * self.zoom;
+    }
+    out property <color> bg: dark ? #0f1419 : #eef1f5;
+    out property <color> panel: dark ? #171e26 : #ffffff;
+    out property <color> panel-alt: dark ? #1c252f : #f3f5f8;
+    out property <color> alt-row: dark ? #141a21 : #f8fafc;
+    out property <color> border: dark ? #2a3542 : #d8dee6;
+    out property <color> text: dark ? #e6e9ed : #1a2029;
+    out property <color> body: dark ? #c3cad3 : #36404c;
+    out property <color> muted: dark ? #8a96a3 : #64707d;
+    out property <color> accent: dark ? #3d9df3 : #1f6fd1;
+    out property <color> up: dark ? #2ecc71 : #168a46;
+    out property <color> down: dark ? #ff5c5c : #cf2f2f;
+    out property <color> gold: dark ? #e5b93c : #a87a06;
+    out property <color> tax: dark ? #f0a35e : #c0620f;
+    out property <color> overlay: dark ? #000000b8 : #1a202966;
+}
+
+global Cols {
+    out property <length> name: Theme.z(190px);
+    out property <length> kind: Theme.z(62px);
+    out property <length> price: Theme.z(86px);
+    out property <length> change: Theme.z(76px);
+    out property <length> change-pct: Theme.z(72px);
+    out property <length> qty: Theme.z(80px);
+    out property <length> pmc: Theme.z(86px);
+    out property <length> value: Theme.z(108px);
+    out property <length> gain: Theme.z(108px);
+    out property <length> gain-pct: Theme.z(78px);
+    out property <length> tax-unit: Theme.z(80px);
+    out property <length> tax-sale: Theme.z(98px);
+    out property <length> weight: Theme.z(112px);
+    // Full table width (columns + padding + spacing), used for horizontal scrolling when zoomed.
+    out property <length> total: name + kind + price + change + change-pct + qty + pmc + value + gain + gain-pct + tax-unit + tax-sale + weight + Theme.z(48px);
+}
+
+component Cell inherits Text {
+    in property <length> w;
+    min-width: self.w * 0.4;
+    preferred-width: self.w;
+    horizontal-stretch: 1;
+    color: Theme.text;
+    font-size: Theme.z(13px);
+    horizontal-alignment: right;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+component HeadCell inherits Text {
+    in property <length> w;
+    min-width: self.w * 0.4;
+    preferred-width: self.w;
+    horizontal-stretch: 1;
+    color: Theme.muted;
+    font-size: Theme.z(11px);
+    font-weight: 600;
+    horizontal-alignment: right;
+    vertical-alignment: center;
+    wrap: no-wrap;
+    overflow: elide;
+}
+
+component SummaryCard inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <string> sub;
+    in property <int> sign: 0;
+    background: Theme.panel;
+    border-radius: Theme.z(8px);
+    border-width: Theme.z(1px);
+    border-color: Theme.border;
+    min-width: Theme.z(70px);
+    height: Theme.z(78px);
+    VerticalLayout {
+        padding: Theme.z(12px);
+        spacing: Theme.z(3px);
+        Text { text: root.label; color: Theme.muted; font-size: Theme.z(11px); }
+        Text {
+            text: root.value;
+            font-size: Theme.z(18px);
+            font-weight: 700;
+            color: root.sign > 0 ? Theme.up : root.sign < 0 ? Theme.down : Theme.text;
+            overflow: elide;
+        }
+        Text {
+            text: root.sub;
+            font-size: Theme.z(11px);
+            color: root.sign > 0 ? Theme.up : root.sign < 0 ? Theme.down : Theme.muted;
+        }
+    }
+}
+
+component KindBadge inherits Rectangle {
+    in property <string> kind;
+    width: Cols.kind;
+    Rectangle {
+        width: max(Theme.z(50px), badge-label.preferred-width + Theme.z(12px));
+        height: Theme.z(20px);
+        border-radius: Theme.z(10px);
+        background: (root.kind == "Bond" || root.kind == "BondGov" ? Theme.accent : root.kind == "Gold" ? Theme.gold : root.kind == "Cash" ? Theme.muted : Theme.up).with-alpha(0.18);
+        badge-label := Text {
+            text: root.kind == "Gold" ? "Oro/MP" : root.kind == "BondGov" ? "Bond gov" : root.kind;
+            font-size: Theme.z(11px);
+            color: root.kind == "Bond" || root.kind == "BondGov" ? Theme.accent : root.kind == "Gold" ? Theme.gold : root.kind == "Cash" ? Theme.muted : Theme.up;
+        }
+    }
+}
+
+component PositionLine inherits Rectangle {
+    in property <PositionRow> data;
+    in property <bool> alt;
+    in property <bool> bold;
+    height: Theme.z(44px);
+    background: root.bold ? Theme.panel-alt : root.alt ? Theme.alt-row : transparent;
+    HorizontalLayout {
+        padding-left: Theme.z(12px);
+        padding-right: Theme.z(12px);
+        spacing: Theme.z(6px);
+        VerticalLayout {
+            min-width: Cols.name * 0.4;
+            preferred-width: Cols.name;
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: root.data.name;
+                color: Theme.text;
+                font-size: Theme.z(13px);
+                font-weight: root.bold ? 700 : 500;
+                overflow: elide;
+            }
+            if root.data.ticker != "" || root.data.isin != "": Text {
+                text: root.data.ticker + (root.data.ticker != "" && root.data.isin != "" ? "  ·  " : "") + root.data.isin + (root.data.live ? "" : "  (offline)");
+                color: Theme.muted;
+                font-size: Theme.z(10px);
+                overflow: elide;
+            }
+        }
+        if root.data.kind != "": KindBadge { kind: root.data.kind; }
+        if root.data.kind == "": Rectangle { width: Cols.kind; }
+        Cell { w: Cols.price; text: root.data.price; }
+        Cell {
+            w: Cols.change;
+            text: root.data.change;
+            color: root.data.change-sign > 0 ? Theme.up : root.data.change-sign < 0 ? Theme.down : Theme.muted;
+        }
+        Cell {
+            w: Cols.change-pct;
+            text: root.data.change-pct;
+            color: root.data.change-sign > 0 ? Theme.up : root.data.change-sign < 0 ? Theme.down : Theme.muted;
+        }
+        Cell { w: Cols.qty; text: root.data.qty; }
+        Cell { w: Cols.pmc; text: root.data.pmc; }
+        Cell { w: Cols.value; text: root.data.value; font-weight: 600; }
+        Cell {
+            w: Cols.gain;
+            text: root.data.gain;
+            font-weight: root.bold ? 700 : 400;
+            color: root.data.gain-sign > 0 ? Theme.up : root.data.gain-sign < 0 ? Theme.down : Theme.muted;
+        }
+        Cell {
+            w: Cols.gain-pct;
+            text: root.data.gain-pct;
+            color: root.data.gain-sign > 0 ? Theme.up : root.data.gain-sign < 0 ? Theme.down : Theme.muted;
+        }
+        Cell { w: Cols.tax-unit; text: root.data.tax-unit; color: Theme.muted; }
+        Cell { w: Cols.tax-sale; text: root.data.tax-sale; color: Theme.tax; font-weight: root.bold ? 700 : 400; }
+        HorizontalLayout {
+            min-width: Theme.z(40px);
+            preferred-width: Cols.weight;
+            spacing: Theme.z(6px);
+            alignment: end;
+            Rectangle {
+                width: Theme.z(36px);
+                height: Theme.z(6px);
+                y: (parent.height - self.height) / 2;
+                border-radius: Theme.z(3px);
+                background: Theme.border;
+                Rectangle {
+                    x: 0;
+                    width: parent.width * clamp(root.data.weight-f, 0, 1);
+                    height: parent.height;
+                    border-radius: Theme.z(3px);
+                    background: Theme.accent;
+                }
+            }
+            Text {
+                text: root.data.weight;
+                width: Theme.z(52px);
+                color: Theme.text;
+                font-size: Theme.z(13px);
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+component Dashboard inherits Rectangle {
+    in property <[PositionRow]> rows;
+    in property <PositionRow> total;
+    in property <string> s-market;
+    in property <string> s-cash;
+    in property <string> s-total;
+    in property <string> s-cost;
+    in property <string> s-gain;
+    in property <string> s-gain-pct;
+    in property <int> s-gain-sign;
+    in property <string> s-day;
+    in property <string> s-day-pct;
+    in property <int> s-day-sign;
+    in property <string> s-tax;
+    in property <string> s-net;
+
+    VerticalLayout {
+        padding: Theme.z(16px);
+        spacing: Theme.z(14px);
+        cs := ScrollView {
+            height: Theme.z(78px);
+            content-width: max(self.visible-width, cards.preferred-width);
+            content-height: Theme.z(78px);
+        cards := HorizontalLayout {
+            width: cs.content-width;
+            spacing: Theme.z(10px);
+            SummaryCard { label: "PATRIMONIO TOTALE"; value: root.s-total; sub: "investimenti + liquidità"; }
+            SummaryCard { label: "INVESTIMENTI"; value: root.s-market; sub: "controvalore"; }
+            SummaryCard { label: "LIQUIDITÀ"; value: root.s-cash; sub: "conto"; }
+            SummaryCard { label: "VALORE DI CARICO"; value: root.s-cost; sub: "quantità × PMC"; }
+            SummaryCard { label: "PLUSVALENZA"; value: root.s-gain; sub: root.s-gain-pct; sign: root.s-gain-sign; }
+            SummaryCard { label: "OGGI"; value: root.s-day; sub: root.s-day-pct; sign: root.s-day-sign; }
+            SummaryCard { label: "TASSE SE VENDO"; value: root.s-tax; sub: "imposta capital gain"; }
+            SummaryCard { label: "NETTO DOPO TASSE"; value: root.s-net; sub: "totale − tasse"; }
+        }
+        }
+        sv := ScrollView {
+            vertical-stretch: 1;
+            content-width: max(self.visible-width, Cols.total);
+            content-height: self.visible-height;
+            panel := Rectangle {
+            width: sv.content-width;
+            height: sv.visible-height;
+            background: Theme.panel;
+            border-radius: Theme.z(8px);
+            border-width: Theme.z(1px);
+            border-color: Theme.border;
+            clip: true;
+            VerticalLayout {
+                Rectangle {
+                    height: Theme.z(40px);
+                    background: Theme.panel-alt;
+                    head := HorizontalLayout {
+                        padding-left: Theme.z(12px);
+                        padding-right: Theme.z(12px);
+                        padding-top: Theme.z(6px);
+                        padding-bottom: Theme.z(6px);
+                        spacing: Theme.z(6px);
+                        HeadCell { w: Cols.name; text: "STRUMENTO"; horizontal-alignment: left; }
+                        Text { width: Cols.kind; text: "TIPO"; color: Theme.muted; font-size: Theme.z(11px); font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                        HeadCell { w: Cols.price; text: "PREZZO €"; }
+                        HeadCell { w: Cols.change; text: "VAR €"; }
+                        HeadCell { w: Cols.change-pct; text: "VAR %"; }
+                        HeadCell { w: Cols.qty; text: "QUANTITÀ"; }
+                        HeadCell { w: Cols.pmc; text: "PMC €"; }
+                        HeadCell { w: Cols.value; text: "VALORE €"; }
+                        HeadCell { w: Cols.gain; text: "UTILE €"; }
+                        HeadCell { w: Cols.gain-pct; text: "UTILE %"; }
+                        HeadCell { w: Cols.tax-unit; text: "TASSA / QUOTA"; }
+                        HeadCell { w: Cols.tax-sale; text: "TASSE VENDITA"; }
+                        Text { width: Cols.weight; text: "% PORTAFOGLIO"; color: Theme.muted; font-size: Theme.z(11px); font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+                    }
+                }
+                ListView {
+                    for row[i] in root.rows: PositionLine { data: row; alt: mod(i, 2) == 1; }
+                }
+                Rectangle { height: Theme.z(1px); background: Theme.border; }
+                PositionLine { data: root.total; bold: true; }
+            }
+            }
+        }
+    }
+}
+
+component Field inherits VerticalLayout {
+    in property <string> label;
+    in-out property <string> value;
+    in property <string> placeholder;
+    callback edited();
+    spacing: Theme.z(4px);
+    Text { text: root.label; color: Theme.muted; font-size: Theme.z(11px); }
+    LineEdit { text <=> root.value; placeholder-text: root.placeholder; edited => { root.edited(); } }
+}
+
+component ConfigPage inherits Rectangle {
+    in-out property <[EditRow]> edit-rows;
+    in-out property <string> cash;
+    in-out property <string> tax-stock;
+    in-out property <string> tax-bond;
+    in-out property <string> tax-bond-gov;
+    in-out property <string> tax-gold;
+    in-out property <string> birth-year;
+    in-out property <string> iwr;
+    in property <string> profile;
+    in-out property <string> floor;
+    in-out property <string> pension;
+    in-out property <string> pension-age;
+    in-out property <string> inflation;
+    in-out property <string> min-cash;
+    in-out property <string> start-date;
+    in-out property <string> initial;
+    in-out property <string> withdrawal;
+    in-out property <string> t-stock;
+    in-out property <string> t-bond;
+    in-out property <string> t-gold;
+    // true when something on the page differs from what is saved; Save is enabled only then.
+    in-out property <bool> dirty;
+    callback save();
+    callback revert();
+    callback add-row();
+    callback remove-row(int);
+
+    VerticalLayout {
+        padding: Theme.z(16px);
+        spacing: Theme.z(14px);
+        Rectangle {
+            background: Theme.panel;
+            border-radius: Theme.z(8px);
+            border-width: Theme.z(1px);
+            border-color: Theme.border;
+            VerticalLayout {
+                padding: Theme.z(14px);
+                spacing: Theme.z(10px);
+                Text { text: "Impostazioni"; color: Theme.text; font-size: Theme.z(15px); font-weight: 700; }
+                HorizontalLayout {
+                    spacing: Theme.z(16px);
+                    Field { label: "Liquidità in portafoglio (€)"; value <=> root.cash; edited => { root.dirty = true; } }
+                    Field { label: "Tasse azioni (%)"; value <=> root.tax-stock; edited => { root.dirty = true; } }
+                    Field { label: "Tasse bond (%)"; value <=> root.tax-bond; edited => { root.dirty = true; } }
+                    Field { label: "Tasse bond gov (%)"; value <=> root.tax-bond-gov; edited => { root.dirty = true; } }
+                    Field { label: "Tasse oro e materie prime (%)"; value <=> root.tax-gold; edited => { root.dirty = true; } }
+                }
+                Text { text: "FIRE · profilo " + root.profile; color: Theme.text; font-size: Theme.z(15px); font-weight: 700; }
+                HorizontalLayout {
+                    spacing: Theme.z(16px);
+                    Field { label: "Anno di nascita"; value <=> root.birth-year; placeholder: "es. 1975"; edited => { root.dirty = true; } }
+                    Field { label: "Prelievo iniziale IWR (% capitale)"; value <=> root.iwr; edited => { root.dirty = true; } }
+                    Field { label: "Spesa minima mensile (€ reali, pensione incl.)"; value <=> root.floor; placeholder: "es. 1500"; edited => { root.dirty = true; } }
+                    Field { label: "Pensione netta mensile (€ di oggi)"; value <=> root.pension; placeholder: "0 = non ancora nota"; edited => { root.dirty = true; } }
+                    Field { label: "Età pensione (per legge)"; value <=> root.pension-age; edited => { root.dirty = true; } }
+                    Field { label: "Inflazione (%) – vuoto = BCE"; value <=> root.inflation; placeholder: "automatica"; edited => { root.dirty = true; } }
+                }
+                Text {
+                    text: "Spesa minima: il livello sotto cui la spesa annua non scende mai (× 12, rivalutato per l'inflazione), prevale sui tagli. Pensione: fino all'età di pensione vale 0, da quell'età entra l'importo netto mensile indicato (in euro di oggi, poi rivalutato) e sostituisce parte del prelievo dal portafoglio, senza cambiare la spesa. Lascia 0 finché la pensione non è nota, età e importo dipendono dalla normativa e si possono aggiornare in ogni momento.";
+                    color: Theme.muted;
+                    font-size: Theme.z(11px);
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: Theme.z(16px);
+                    Field { label: "Inizio FIRE (AAAA-MM-GG)"; value <=> root.start-date; placeholder: "non avviato"; edited => { root.dirty = true; } }
+                    Field { label: "Capitale iniziale (€)"; value <=> root.initial; edited => { root.dirty = true; } }
+                    Field { label: "Spesa annua in vigore S (€)"; value <=> root.withdrawal; edited => { root.dirty = true; } }
+                    Field { label: "Liquidità minima (€)"; value <=> root.min-cash; edited => { root.dirty = true; } }
+                    Field { label: "Target azioni (%)"; value <=> root.t-stock; edited => { root.dirty = true; } }
+                    Field { label: "Target bond (%)"; value <=> root.t-bond; edited => { root.dirty = true; } }
+                    Field { label: "Target oro e materie prime (%)"; value <=> root.t-gold; edited => { root.dirty = true; } }
+                }
+            }
+        }
+        Rectangle {
+            background: Theme.panel;
+            border-radius: Theme.z(8px);
+            border-width: Theme.z(1px);
+            border-color: Theme.border;
+            VerticalLayout {
+                padding: Theme.z(14px);
+                spacing: Theme.z(8px);
+                HorizontalLayout {
+                    Text { text: "Posizioni"; color: Theme.text; font-size: Theme.z(15px); font-weight: 700; vertical-alignment: center; }
+                    Rectangle { }
+                    Text {
+                        text: "Ticker vuoto = ricerca automatica da ISIN su Yahoo Finance";
+                        color: Theme.muted;
+                        font-size: Theme.z(11px);
+                        vertical-alignment: center;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: Theme.z(8px);
+                    padding-right: Theme.z(8px);
+                    Text { text: "Nome"; color: Theme.muted; font-size: Theme.z(11px); horizontal-stretch: 3; }
+                    Text { text: "ISIN"; color: Theme.muted; font-size: Theme.z(11px); width: Theme.z(150px); }
+                    Text { text: "Yahoo ticker"; color: Theme.muted; font-size: Theme.z(11px); width: Theme.z(120px); }
+                    Text { text: "Tipo"; color: Theme.muted; font-size: Theme.z(11px); width: Theme.z(190px); }
+                    Text { text: "Quantità"; color: Theme.muted; font-size: Theme.z(11px); width: Theme.z(110px); }
+                    Text { text: "PMC (€)"; color: Theme.muted; font-size: Theme.z(11px); width: Theme.z(120px); }
+                    Rectangle { width: Theme.z(80px); }
+                }
+                ListView {
+                    for row[i] in root.edit-rows: HorizontalLayout {
+                        spacing: Theme.z(8px);
+                        padding-top: Theme.z(3px);
+                        padding-bottom: Theme.z(3px);
+                        padding-right: Theme.z(8px);
+                        LineEdit { text: row.name; horizontal-stretch: 3; edited(t) => { row.name = t; root.dirty = true; } }
+                        LineEdit { text: row.isin; width: Theme.z(150px); edited(t) => { row.isin = t; root.dirty = true; } }
+                        LineEdit { text: row.ticker; width: Theme.z(120px); placeholder-text: "auto"; edited(t) => { row.ticker = t; root.dirty = true; } }
+                        ComboBox {
+                            width: Theme.z(190px);
+                            model: ["Stock", "Bond", "BondGov", "Oro e materie prime"];
+                            current-index: row.kind == "Bond" ? 1 : row.kind == "BondGov" ? 2 : (row.kind == "Gold" || row.kind == "Oro e materie prime") ? 3 : 0;
+                            selected(v) => { row.kind = v; root.dirty = true; }
+                        }
+                        LineEdit { text: row.qty; width: Theme.z(110px); edited(t) => { row.qty = t; root.dirty = true; } }
+                        LineEdit { text: row.pmc; width: Theme.z(120px); edited(t) => { row.pmc = t; root.dirty = true; } }
+                        Button { text: "Elimina"; width: Theme.z(80px); clicked => { root.remove-row(i); root.dirty = true; } }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: Theme.z(10px);
+                    Button { text: "+ Aggiungi posizione"; clicked => { root.add-row(); root.dirty = true; } }
+                    Rectangle { }
+                    Button { text: "Annulla modifiche"; enabled: root.dirty; clicked => { root.revert(); } }
+                    Button { text: root.dirty ? "Salva" : "Salvato"; primary: root.dirty; enabled: root.dirty; clicked => { root.save(); } }
+                }
+            }
+        }
+    }
+}
+
+component Panel inherits Rectangle {
+    background: Theme.panel;
+    border-radius: Theme.z(8px);
+    border-width: Theme.z(1px);
+    border-color: Theme.border;
+}
+
+component Radio inherits Rectangle {
+    in property <string> text;
+    in property <bool> checked;
+    callback clicked();
+    height: Theme.z(32px);
+    width: lay.preferred-width;
+    lay := HorizontalLayout {
+        spacing: Theme.z(8px);
+        padding-right: Theme.z(14px);
+        Rectangle {
+            width: Theme.z(18px);
+            height: Theme.z(18px);
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.z(9px);
+            border-width: Theme.z(2px);
+            border-color: root.checked ? Theme.accent : Theme.muted;
+            Rectangle {
+                width: Theme.z(8px);
+                height: Theme.z(8px);
+                border-radius: Theme.z(4px);
+                background: root.checked ? Theme.accent : transparent;
+            }
+        }
+        Text { text: root.text; color: Theme.text; font-size: Theme.z(13px); vertical-alignment: center; }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+component RuleLine inherits HorizontalLayout {
+    in property <RuleRow> data;
+    spacing: Theme.z(10px);
+    padding-top: Theme.z(3px);
+    padding-bottom: Theme.z(3px);
+    VerticalLayout {
+        width: Theme.z(10px);
+        padding-top: Theme.z(4px);
+        alignment: start;
+        Rectangle {
+            width: Theme.z(10px);
+            height: Theme.z(10px);
+            border-radius: Theme.z(5px);
+            background: root.data.state > 0 ? Theme.up : root.data.state < 0 ? Theme.down : Theme.border;
+        }
+    }
+    VerticalLayout {
+        spacing: Theme.z(2px);
+        Text { text: root.data.title; color: Theme.text; font-size: Theme.z(13px); font-weight: 600; }
+        Text { text: root.data.detail; color: Theme.body; font-size: Theme.z(12.5px); wrap: word-wrap; }
+    }
+}
+
+component KV inherits HorizontalLayout {
+    in property <string> k;
+    in property <string> v;
+    in property <bool> strong;
+    spacing: Theme.z(8px);
+    Text { text: root.k; color: Theme.muted; font-size: Theme.z(12px); vertical-alignment: center; }
+    Text {
+        text: root.v;
+        color: Theme.text;
+        font-size: root.strong ? 16px : Theme.z(13px);
+        font-weight: root.strong ? 700 : 500;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+    }
+}
+
+component SaleCell inherits Text {
+    in property <length> w;
+    min-width: self.w * 0.4;
+    preferred-width: self.w;
+    horizontal-stretch: 1;
+    color: Theme.text;
+    font-size: Theme.z(12px);
+    horizontal-alignment: right;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+// FIRE page before FIRE: no simulation, only how and when FIRE starts.
+component PreFirePage inherits Rectangle {
+    in property <string> text;
+    in property <bool> can-start;
+    callback start();
+    VerticalLayout {
+        alignment: center;
+        padding: Theme.z(20px);
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                preferred-width: Theme.z(640px);
+                max-width: Theme.z(640px);
+                background: Theme.panel;
+                border-radius: Theme.z(10px);
+                border-width: Theme.z(1px);
+                border-color: Theme.border;
+                VerticalLayout {
+                    padding: Theme.z(24px);
+                    spacing: Theme.z(12px);
+                    Text { text: "Non sei ancora in FIRE"; color: Theme.text; font-size: Theme.z(18px); font-weight: 800; }
+                    Text {
+                        text: "decumuloFire serve durante il FIRE: ogni anno decide quanto spendere e cosa vendere. Fino ad allora la Dashboard segue il portafoglio.";
+                        color: Theme.muted;
+                        font-size: Theme.z(13px);
+                        wrap: word-wrap;
+                    }
+                    Text { text: root.text; color: Theme.text; font-size: Theme.z(13px); wrap: word-wrap; }
+                    if root.can-start: HorizontalLayout {
+                        alignment: end;
+                        Button { text: "Inizia il FIRE"; primary: true; clicked => { root.start(); } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component FirePage inherits Rectangle {
+    in property <FireView> v;
+    in property <[RuleRow]> rules;
+    in property <[SaleRow]> sales;
+    in property <bool> busy;
+    in property <int> freq;
+    callback freq-changed(int);
+    callback refresh();
+    callback method();
+
+    sv := ScrollView {
+        // Fit the window: horizontal scrolling only when the window is narrower than the minimum layout.
+        content-width: max(self.visible-width, page.min-width);
+        content-height: max(self.visible-height, page.preferred-height);
+    page := VerticalLayout {
+        width: sv.content-width;
+        min-height: sv.visible-height;
+        padding: Theme.z(16px);
+        spacing: Theme.z(12px);
+        HorizontalLayout {
+            spacing: Theme.z(6px);
+            Text { text: "Frequenza prelievo:"; color: Theme.muted; font-size: Theme.z(13px); vertical-alignment: center; }
+            Rectangle { width: Theme.z(6px); }
+            Radio { text: "Mensile"; checked: root.freq == 0; clicked => { root.freq-changed(0); } }
+            Radio { text: "Semestrale"; checked: root.freq == 1; clicked => { root.freq-changed(1); } }
+            Radio { text: "Annuale"; checked: root.freq == 2; clicked => { root.freq-changed(2); } }
+            Rectangle { horizontal-stretch: 1; }
+            VerticalLayout {
+                alignment: center;
+                Button { text: "Aggiorna inflazione e storico"; enabled: !root.busy; clicked => { root.refresh(); } }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button { text: "Metodo e revisione dell'anno"; primary: true; clicked => { root.method(); } }
+            }
+        }
+        if root.v.data-status != "": Text {
+            text: root.v.data-status;
+            color: Theme.muted;
+            font-size: Theme.z(12px);
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: Theme.z(10px);
+            SummaryCard { label: "ETÀ"; value: root.v.age; sub: root.v.age-sub; }
+            SummaryCard { label: "PORTAFOGLIO / WR"; value: root.v.value; sub: root.v.wr + " · " + root.v.ath-sub; sign: root.v.wr-sign; }
+            SummaryCard { label: "SPESA MINIMA"; value: root.v.limits; sub: root.v.limits-sub; sign: root.v.limits-sign; }
+            SummaryCard { label: "INFLAZIONE ITALIA"; value: root.v.inflation; sub: root.v.inflation-sub; }
+            SummaryCard { label: "RENDIMENTO 12 MESI"; value: root.v.ret12m; sub: root.v.ret12m-sub; sign: root.v.ret12m-sign; }
+            SummaryCard { label: "PRELIEVO ANNUO (W)"; value: root.v.withdrawal; sub: root.v.withdrawal-sub; }
+            SummaryCard { label: "PRELIEVO PER PERIODO"; value: root.v.period-amount; sub: root.v.period-sub; }
+        }
+        HorizontalLayout {
+            spacing: Theme.z(12px);
+            vertical-stretch: 1;
+            Panel {
+                min-width: Theme.z(360px);
+                preferred-width: Theme.z(520px);
+                horizontal-stretch: 0;
+                VerticalLayout {
+                    padding: Theme.z(14px);
+                    spacing: Theme.z(6px);
+                    Text { text: "Revisione annuale (Guardrail + minimo)"; color: Theme.text; font-size: Theme.z(15px); font-weight: 700; }
+                    Text { text: root.v.review-header; color: Theme.muted; font-size: Theme.z(12px); wrap: word-wrap; }
+                    for r in root.rules: RuleLine { data: r; }
+                    Rectangle { height: Theme.z(1px); background: Theme.border; }
+                    KV { k: "Spesa indicizzata (S × inflazione)"; v: root.v.indexed; }
+                    KV { k: "Spesa in vigore (S)"; v: root.v.current; }
+                    KV { k: "Spesa proposta per il prossimo anno"; v: root.v.proposed; strong: true; }
+                    Text { text: root.v.summary; color: Theme.accent; font-size: Theme.z(13px); wrap: word-wrap; }
+                    Rectangle { vertical-stretch: 1; }
+                    Text {
+                        text: "La revisione si applica alla data fissa (anniversario dell'inizio FIRE), dopo un nuovo import (Fideuram o CSV generico) oppure un aggiornamento di quantità e liquidità) e l'aggiornamento di inflazione e storico. Inizio, capitale iniziale e spesa in vigore si modificano in Configurazione.";
+                        color: Theme.muted;
+                        font-size: Theme.z(12px);
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            Panel {
+                horizontal-stretch: 1;
+                VerticalLayout {
+                    padding: Theme.z(14px);
+                    spacing: Theme.z(8px);
+                    HorizontalLayout {
+                        spacing: Theme.z(10px);
+                        Text { text: root.v.plan-title; color: Theme.text; font-size: Theme.z(15px); font-weight: 700; vertical-alignment: center; }
+                        Text {
+                            text: "Solo simulazione: il portafoglio non viene modificato";
+                            color: Theme.muted;
+                            font-size: Theme.z(11px);
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                            overflow: elide;
+                            min-width: 0px;
+                            horizontal-stretch: 1;
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.z(10px);
+                        SummaryCard { label: "FABBISOGNO PERIODO"; value: root.v.plan-need; sub: "dal portafoglio"; }
+                        SummaryCard { label: "DA LIQUIDITÀ"; value: root.v.plan-cash; sub: "oltre il minimo"; }
+                        SummaryCard { label: "DA VENDITE (NETTO)"; value: root.v.plan-raise; sub: "da ottenere"; }
+                    }
+                    Text { text: root.v.plan-note; color: Theme.body; font-size: Theme.z(13px); wrap: word-wrap; }
+                    if root.v.plan-warning != "": Text { text: root.v.plan-warning; color: Theme.down; font-size: Theme.z(13px); wrap: word-wrap; }
+                    Rectangle {
+                        height: Theme.z(30px);
+                        background: Theme.panel-alt;
+                        border-radius: Theme.z(4px);
+                        HorizontalLayout {
+                            padding-left: Theme.z(8px);
+                            padding-right: Theme.z(8px);
+                            spacing: Theme.z(6px);
+                            HeadCell { w: 170px; text: "STRUMENTO"; horizontal-alignment: left; }
+                            Text { width: Cols.kind; text: "TIPO"; color: Theme.muted; font-size: Theme.z(11px); font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                            HeadCell { w: 56px; text: "QUOTE"; }
+                            HeadCell { w: 70px; text: "PREZZO"; }
+                            HeadCell { w: 86px; text: "LORDO €"; }
+                            HeadCell { w: 76px; text: "TASSE €"; }
+                            HeadCell { w: 86px; text: "NETTO €"; }
+                            Rectangle { width: Theme.z(8px); }
+                            Text { text: "MOTIVO"; color: Theme.muted; font-size: Theme.z(11px); font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+                        }
+                    }
+                    ListView {
+                        vertical-stretch: 1;
+                        for s in root.sales: HorizontalLayout {
+                            padding-left: Theme.z(8px);
+                            padding-right: Theme.z(8px);
+                            spacing: Theme.z(6px);
+                            height: Theme.z(38px);
+                            VerticalLayout {
+                                min-width: Theme.z(170px) * 0.4;
+                                preferred-width: Theme.z(170px);
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                Text { text: s.name; color: Theme.text; font-size: Theme.z(12px); overflow: elide; }
+                                Text { text: s.ticker; color: Theme.muted; font-size: Theme.z(10px); }
+                            }
+                            KindBadge { kind: s.kind; }
+                            SaleCell { w: 56px; text: s.units; font-weight: 700; }
+                            SaleCell { w: 70px; text: s.price; }
+                            SaleCell { w: 86px; text: s.gross; }
+                            SaleCell { w: 76px; text: s.tax; color: Theme.tax; }
+                            SaleCell { w: 86px; text: s.net; color: Theme.up; }
+                            Rectangle { width: Theme.z(8px); }
+                            Text { text: s.reason; color: Theme.muted; font-size: Theme.z(11px); vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                        }
+                    }
+                    Rectangle { height: Theme.z(1px); background: Theme.border; }
+                    HorizontalLayout {
+                        spacing: Theme.z(24px);
+                        KV { k: "Lordo"; v: root.v.plan-gross; }
+                        KV { k: "Tasse"; v: root.v.plan-tax; }
+                        KV { k: "Netto"; v: root.v.plan-net; strong: true; }
+                        KV { k: "Liquidità dopo (simulata)"; v: root.v.plan-cash-after; }
+                    }
+                }
+            }
+        }
+        Text {
+            text: "Principi: una sola decisione l'anno · si parte sempre dal portafoglio reale · il minimo prevale sui guardrail · nessun leverage";
+            color: Theme.muted;
+            font-size: Theme.z(12px);
+            horizontal-alignment: center;
+        }
+    }
+    }
+}
+
+component MethodSection inherits VerticalLayout {
+    in property <string> title;
+    in property <string> body;
+    spacing: Theme.z(4px);
+    Text { text: root.title; color: Theme.text; font-size: Theme.z(15px); font-weight: 700; wrap: word-wrap; }
+    Text { text: root.body; color: Theme.body; font-size: Theme.z(13.5px); wrap: word-wrap; }
+}
+
+component MethodDialog inherits Rectangle {
+    in property <string> review;
+    in property <string> profile;
+    callback close();
+    background: Theme.overlay;
+    TouchArea { }
+    Rectangle {
+        width: min(root.width - 80px, 1000px);
+        height: root.height - 60px;
+        background: Theme.panel;
+        border-radius: Theme.z(10px);
+        border-width: Theme.z(1px);
+        border-color: Theme.border;
+        VerticalLayout {
+            padding: Theme.z(20px);
+            spacing: Theme.z(12px);
+            HorizontalLayout {
+                Text { text: "Il metodo: Guardrail + minimo · profilo " + root.profile; color: Theme.text; font-size: Theme.z(18px); font-weight: 800; vertical-alignment: center; }
+                Rectangle { horizontal-stretch: 1; }
+                Button { text: "Chiudi"; clicked => { root.close(); } }
+            }
+            sv := ScrollView {
+                vertical-stretch: 1;
+                content-width: self.visible-width;
+                content-height: max(self.visible-height, body.preferred-height);
+                body := VerticalLayout {
+                    width: sv.visible-width;
+                    padding-right: Theme.z(16px);
+                    spacing: Theme.z(14px);
+                    MethodSection {
+                        title: "Idea";
+                        body: "Una volta l'anno, sempre alla stessa data, si decide la spesa totale dell'anno S (prelievo dal portafoglio + pensione). La decisione parte dal portafoglio reale del giorno (nuovo import) e dalla spesa decisa l'anno prima: quanto hai speso davvero non conta, si vede solo nel valore del portafoglio. Durante l'anno S si preleva a rate mensili, semestrali o annuali.";
+                    }
+                    MethodSection {
+                        title: "1 · Primo anno";
+                        body: "Prelievo dal portafoglio = prelievo iniziale IWR (% del capitale) × capitale iniziale, es. 3,5% × 1.000.000 € = 35.000 €. La spesa S del primo anno è questo prelievo più l'eventuale pensione già in corso. L'IWR resta fisso per tutto il FIRE perché è la base dei guardrail.";
+                    }
+                    MethodSection {
+                        title: "2 · Revisione annuale";
+                        body: "Spesa indicizzata = S dell'anno prima × (1 + inflazione dall'ultima revisione). Tasso di prelievo WR = (spesa indicizzata − pensione) / portafoglio. Poi vale il primo ramo vero con le soglie del profilo: TAGLIO se WR supera la soglia di taglio (S dell'anno prima meno il taglio), CONGELA se l'anno è stato negativo e WR supera l'IWR (S resta quella dell'anno prima), PROSPERITÀ se WR scende sotto la soglia di aumento (indicizzata più l'aumento), altrimenti INDICIZZA. Prudente: taglio del 10% oltre IWR × 1,15, aumento del 5% sotto IWR × 0,75. Classica: taglio del 10% oltre IWR × 1,20, aumento del 10% sotto IWR × 0,80. Dinamica: taglio del 5% oltre IWR × 1,25, aumento del 10% sotto IWR × 0,85 e nessun CONGELA. Con Classica e Dinamica negli ultimi 15 anni del piano, che arriva a 93 anni, il taglio non si applica più. Die with zero usa le soglie della Classica ma al posto dell'IWR c'è un obiettivo che cambia ogni anno: la quota del portafoglio che, con un rendimento reale del 3% l'anno, lo porta a 93 anni a una riserva di 4 anni del minimo non coperto dalla pensione. Con Die with zero il taglio vale fino alla fine.";
+                    }
+                    MethodSection {
+                        title: "3 · Minimo e massimo";
+                        body: "Infine S si limita tra il minimo reale (spesa minima mensile × 12, pensione inclusa, es. 25.200 €) e il massimo reale (130%, 150%, 175% o 300% della spesa iniziale con Prudente, Classica, Dinamica o Die with zero), entrambi rivalutati per l'inflazione dall'avvio. Il minimo prevale sempre sui guardrail.";
+                    }
+                    MethodSection {
+                        title: "4 · Pensione";
+                        body: "Dall'età di pensione la pensione (rivalutata) sostituisce parte del prelievo: W = S − pensione. Nessun ricalcolo e nessuna riduzione del tasso a 67 anni.";
+                    }
+                    MethodSection {
+                        title: "5 · Rate e liquidità";
+                        body: "Ogni rata si paga prima con la liquidità oltre il minimo impostato: mensile = buffer di un mese, semestrale = sei mesi, annuale = tutto l'anno. Quando la liquidità non basta, l'app propone la vendita per la rata successiva.";
+                    }
+                    MethodSection {
+                        title: "6 · Cosa vendere";
+                        body: "Se l'azionario ha chiuso l'anno in negativo si vendono solo bond, oro e materie prime. Si vende prima dalle classi sovrappeso rispetto al target × (portafoglio − prelievo), in proporzione all'eccesso, poi dal resto, in proporzione al valore, dentro ogni classe prima lo strumento con la plusvalenza percentuale più bassa. Tasse: azioni ed ETF azionari 26%, titoli di Stato ed ETF di bond governativi (BondGov) 12,5%, bond societari ed ETF corporate o misti (Bond) 26%, ETC su oro e materie prime 26%, si vende al lordo quanto basta per ottenere il netto. Se dopo il prelievo una classe si allontana più di 5 punti dal target, la revisione propone un ribilanciamento completo.";
+                    }
+                    MethodSection {
+                        title: "Avvertenze";
+                        body: "decumuloFire è uno strumento di calcolo personale: non è una consulenza finanziaria, fiscale o previdenziale né una raccomandazione a comprare o vendere. Le regole fiscali sono semplificate (aliquote fisse, minusvalenze non compensate, niente bollo e commissioni). I prezzi arrivano da Yahoo Finance tramite un'interfaccia non ufficiale che può sbagliare o smettere di funzionare: controllali prima di vendere. La classe dei titoli è dedotta dal nome e va verificata in Configurazione. Le decisioni restano tue. Software libero con licenza GPL-3.0, senza alcuna garanzia. Progetto indipendente, non affiliato a Fideuram, Yahoo o BCE.";
+                    }
+                    MethodSection {
+                        title: "Come lo calcola questa app";
+                        body: "Prezzi: Yahoo Finance. Inflazione: HICP Italia (Eurostat, via BCE), indice mensile per l'inflazione cumulata. ATH e rendimento a 12 mesi: ricostruiti dallo storico settimanale a 5 anni con le quantità attuali, poi aggiornati a ogni aggiornamento dei prezzi. Le minusvalenze non vengono ancora compensate. Il FIRE è considerato sempre in corso: alla prima apertura parte con il valore attuale (inizio, capitale iniziale e spesa in vigore sono modificabili in Configurazione). Gli import durante l'anno, ad esempio dopo un ribilanciamento, aggiornano posizioni e vendite ma non cambiano la revisione. La revisione annuale si applica dal giorno dell'anniversario dell'inizio, appena ci sono un import fatto quel giorno o dopo (o un aggiornamento di quantità e liquidità), prezzi aggiornati e dati di inflazione e storico aggiornati. Usa il valore del portafoglio di quel momento e salva solo lo stato del metodo. La pagina FIRE è solo visualizzazione: non vende e non sottrae nulla. I prelievi reali si vedono dopo un nuovo import (Fideuram o CSV generico) o modificando quantità e liquidità in Configurazione.";
+                    }
+                    Rectangle { height: Theme.z(1px); background: Theme.border; }
+                    Text { text: "Revisione dinamica dell'anno in corso"; color: Theme.accent; font-size: Theme.z(16px); font-weight: 800; }
+                    Text { text: root.review; color: Theme.text; font-size: Theme.z(13.5px); wrap: word-wrap; }
+                    Rectangle { height: Theme.z(8px); }
+                }
+            }
+        }
+    }
+}
+
+component ProfileCard inherits Rectangle {
+    in property <string> title;
+    in property <string> tagline;
+    in property <string> body;
+    in property <string> facts;
+    // optional caveat, shown under the rules
+    in property <string> warning;
+    in property <bool> recommended;
+    in property <bool> highlighted;
+    callback choose();
+    horizontal-stretch: 1;
+    // same preferred width for every card, so the stretch splits the row evenly
+    preferred-width: Theme.z(100px);
+    min-width: Theme.z(100px);
+    background: Theme.panel-alt;
+    border-radius: Theme.z(8px);
+    border-width: root.highlighted ? Theme.z(2px) : Theme.z(1px);
+    border-color: root.highlighted ? Theme.accent : Theme.border;
+    VerticalLayout {
+        padding: Theme.z(16px);
+        spacing: Theme.z(9px);
+        HorizontalLayout {
+            spacing: Theme.z(8px);
+            Text { text: root.title; color: Theme.accent; font-size: Theme.z(17px); font-weight: 800; vertical-alignment: center; }
+            if root.recommended: Rectangle {
+                width: rec.preferred-width + Theme.z(14px);
+                height: Theme.z(20px);
+                border-radius: Theme.z(10px);
+                background: Theme.accent.with-alpha(0.18);
+                rec := Text { text: "Consigliata"; color: Theme.accent; font-size: Theme.z(11px); font-weight: 600; }
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        Text { text: root.tagline; color: Theme.text; font-size: Theme.z(13px); font-weight: 600; wrap: word-wrap; }
+        Text { text: root.facts; color: Theme.text; font-size: Theme.z(12.5px); wrap: word-wrap; }
+        Text { text: root.body; color: Theme.muted; font-size: Theme.z(11.5px); wrap: word-wrap; vertical-stretch: root.warning == "" ? 1 : 0; }
+        if root.warning != "": Text { text: root.warning; color: Theme.tax; font-size: Theme.z(11.5px); wrap: word-wrap; vertical-stretch: 1; }
+        Button { text: "Scegli " + root.title; primary: root.highlighted; clicked => { root.choose(); } }
+    }
+}
+
+component ChoiceButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    callback clicked();
+    horizontal-stretch: 1;
+    height: Theme.z(34px);
+    border-radius: Theme.z(6px);
+    border-width: Theme.z(1px);
+    border-color: root.selected ? Theme.accent : Theme.border;
+    background: root.selected ? Theme.accent.with-alpha(0.18) : ta.has-hover ? Theme.panel-alt : transparent;
+    Text {
+        text: root.text;
+        color: root.selected ? Theme.accent : Theme.text;
+        font-size: Theme.z(12px);
+        font-weight: root.selected ? 700 : 400;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+        width: parent.width - Theme.z(12px);
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+component ToolButton inherits Rectangle {
+    in property <string> text;
+    in property <string> tip;
+    callback clicked();
+    width: max(30px, lbl.preferred-width + 16px);
+    height: Theme.z(30px);
+    border-radius: Theme.z(6px);
+    border-width: Theme.z(1px);
+    border-color: Theme.border;
+    background: ta.pressed ? Theme.border : ta.has-hover ? Theme.panel-alt : transparent;
+    lbl := Text { text: root.text; color: Theme.text; font-size: Theme.z(12px); font-weight: 600; }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+component TabButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+    width: label.preferred-width + 28px;
+    height: Theme.z(32px);
+    border-radius: Theme.z(6px);
+    background: root.active ? Theme.accent : ta.has-hover ? Theme.panel-alt : transparent;
+    label := Text {
+        text: root.text;
+        color: root.active ? white : Theme.text;
+        font-size: Theme.z(13px);
+        font-weight: 600;
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component AppWindow inherits Window {
+    title: "decumuloFire v1.7";
+    preferred-width: 1380px;
+    preferred-height: 840px;
+    min-width: 760px;
+    min-height: 480px;
+    background: Theme.bg;
+
+    in-out property <int> page: 0;
+    in property <string> zoom-label: "100%";
+    callback zoom-in();
+    callback zoom-out();
+    callback zoom-reset();
+    callback toggle-theme();
+    callback apply-theme(bool);
+    apply-theme(d) => {
+        Theme.dark = d;
+        Palette.color-scheme = d ? ColorScheme.dark : ColorScheme.light;
+    }
+    in property <[PositionRow]> rows;
+    in property <PositionRow> total;
+    in property <string> s-market;
+    in property <string> s-cash;
+    in property <string> s-total;
+    in property <string> s-cost;
+    in property <string> s-gain;
+    in property <string> s-gain-pct;
+    in property <int> s-gain-sign;
+    in property <string> s-day;
+    in property <string> s-day-pct;
+    in property <int> s-day-sign;
+    in property <string> s-tax;
+    in property <string> s-net;
+    in property <string> status;
+    in property <string> last-update;
+    in property <bool> busy;
+
+    in-out property <[EditRow]> edit-rows;
+    in-out property <string> cfg-cash;
+    in-out property <string> cfg-tax-stock;
+    in-out property <string> cfg-tax-bond;
+    in-out property <string> cfg-tax-bond-gov;
+    in-out property <string> cfg-tax-gold;
+
+    in property <FireView> fire;
+    in property <[RuleRow]> fire-rules;
+    in property <[SaleRow]> fire-sales;
+    in property <int> fire-freq;
+    in-out property <string> cfg-birth-year;
+    in-out property <string> cfg-iwr;
+    in property <string> cfg-profile;
+    in-out property <bool> show-profile: false;
+    in-out property <int> profile-answer: -1;
+    in property <[string]> profile-facts: ["", "", "", ""];
+    in property <string> profile-note;
+    callback choose-profile(int);
+    in-out property <string> cfg-floor;
+    in-out property <string> cfg-pension;
+    in-out property <string> cfg-pension-age;
+    in-out property <string> cfg-inflation;
+    in-out property <string> cfg-min-cash;
+    in-out property <string> cfg-start-date;
+    in-out property <string> cfg-initial;
+    in-out property <string> cfg-withdrawal;
+    in-out property <string> cfg-t-stock;
+    in-out property <string> cfg-t-bond;
+    in-out property <string> cfg-t-gold;
+    in-out property <bool> cfg-dirty: false;
+    in property <string> fire-method-review;
+    in-out property <bool> show-method: false;
+    callback fire-freq-changed(int);
+    callback fire-refresh();
+
+    in-out property <bool> show-import: false;
+    // Review day (or FIRE start day): the decision waits for a portfolio imported on or after it.
+    in-out property <bool> show-review-import: false;
+    in property <string> import-title;
+    in property <string> import-text;
+    // First opening: "already in FIRE?"
+    in-out property <bool> show-phase-question: false;
+    callback answer-phase(bool);
+    // Before FIRE.
+    in property <bool> pre-fire: false;
+    in property <string> pre-fire-text;
+    in property <bool> pre-fire-can-start: false;
+    callback start-fire();
+    // 0 = importFideuram (.xls/.xlsx), 1 = importCSV (CSV generico)
+    in-out property <int> import-kind: 0;
+    in-out property <string> import-path;
+    in-out property <string> import-path-csv;
+
+    callback refresh();
+    callback do-import(string);
+    callback save-config();
+    callback revert-config();
+    callback add-row();
+    callback remove-row(int);
+    callback quit();
+
+    MenuBar {
+        Menu {
+            title: "File";
+            MenuItem { title: "Importa Fideuram…"; activated => { root.import-kind = 0; root.show-import = true; } }
+            MenuItem { title: "Importa CSV generico…"; activated => { root.import-kind = 1; root.show-import = true; } }
+            MenuSeparator { }
+            MenuItem { title: "Esci"; activated => { root.quit(); } }
+        }
+        Menu {
+            title: "Vista";
+            MenuItem { title: "Dashboard"; activated => { root.page = 0; } }
+            MenuItem { title: "FIRE"; activated => { root.page = 2; } }
+            MenuItem { title: "Configurazione"; activated => { root.revert-config(); root.page = 1; } }
+            MenuSeparator { }
+            MenuItem { title: "Zoom avanti"; activated => { root.zoom-in(); } }
+            MenuItem { title: "Zoom indietro"; activated => { root.zoom-out(); } }
+            MenuItem { title: "Dimensione reale"; activated => { root.zoom-reset(); } }
+            MenuItem { title: "Tema chiaro / scuro"; activated => { root.toggle-theme(); } }
+            MenuSeparator { }
+            MenuItem { title: "Aggiorna prezzi"; activated => { root.refresh(); } }
+        }
+    }
+
+    keys := FocusScope {
+        width: 100%;
+        height: 100%;
+        key-pressed(e) => {
+            if (e.modifiers.control) {
+                if (e.text == "+" || e.text == "=") { root.zoom-in(); return accept; }
+                if (e.text == "-") { root.zoom-out(); return accept; }
+                if (e.text == "0") { root.zoom-reset(); return accept; }
+            }
+            reject
+        }
+    VerticalLayout {
+        Rectangle {
+            height: Theme.z(52px);
+            background: Theme.panel;
+            HorizontalLayout {
+                padding-left: Theme.z(16px);
+                padding-right: Theme.z(16px);
+                spacing: Theme.z(8px);
+                alignment: stretch;
+                // Logo: "decumulo" grigio normale + "Fire" oro
+                HorizontalLayout {
+                    spacing: 0px;
+                    Text {
+                        text: "decumulo";
+                        color: Theme.muted;
+                        font-size: Theme.z(18px);
+                        font-weight: 400;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "Fire";
+                        color: Theme.gold;
+                        font-size: Theme.z(18px);
+                        font-weight: 800;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle { preferred-width: Theme.z(12px); min-width: 0px; }
+                VerticalLayout {
+                    alignment: center;
+                    TabButton { text: "Dashboard"; active: root.page == 0; clicked => { root.page = 0; } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    TabButton { text: "FIRE"; active: root.page == 2; clicked => { root.page = 2; } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    TabButton { text: "Configurazione"; active: root.page == 1; clicked => { root.revert-config(); root.page = 1; } }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    HorizontalLayout {
+                        spacing: Theme.z(4px);
+                        ToolButton { text: "A−"; clicked => { root.zoom-out(); } }
+                        ToolButton { text: root.zoom-label; clicked => { root.zoom-reset(); } }
+                        ToolButton { text: "A+"; clicked => { root.zoom-in(); } }
+                        Rectangle { width: Theme.z(4px); }
+                        ToolButton { text: Theme.dark ? "Chiaro" : "Scuro"; clicked => { root.toggle-theme(); } }
+                    }
+                }
+                Rectangle { width: Theme.z(8px); }
+                if root.busy: Spinner { indeterminate: true; width: Theme.z(24px); }
+                VerticalLayout {
+                    alignment: center;
+                    Button { text: "Aggiorna"; enabled: !root.busy; clicked => { root.refresh(); } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button { text: "Importa"; clicked => { root.show-import = true; } }
+                }
+            }
+        }
+        if root.page == 0: Dashboard {
+            vertical-stretch: 1;
+            rows: root.rows;
+            total: root.total;
+            s-market: root.s-market;
+            s-cash: root.s-cash;
+            s-total: root.s-total;
+            s-cost: root.s-cost;
+            s-gain: root.s-gain;
+            s-gain-pct: root.s-gain-pct;
+            s-gain-sign: root.s-gain-sign;
+            s-day: root.s-day;
+            s-day-pct: root.s-day-pct;
+            s-day-sign: root.s-day-sign;
+            s-tax: root.s-tax;
+            s-net: root.s-net;
+        }
+        if root.page == 1: ConfigPage {
+            vertical-stretch: 1;
+            edit-rows <=> root.edit-rows;
+            cash <=> root.cfg-cash;
+            tax-stock <=> root.cfg-tax-stock;
+            tax-bond <=> root.cfg-tax-bond;
+            tax-bond-gov <=> root.cfg-tax-bond-gov;
+            tax-gold <=> root.cfg-tax-gold;
+            birth-year <=> root.cfg-birth-year;
+            iwr <=> root.cfg-iwr;
+            profile: root.cfg-profile;
+            floor <=> root.cfg-floor;
+            pension <=> root.cfg-pension;
+            pension-age <=> root.cfg-pension-age;
+            inflation <=> root.cfg-inflation;
+            min-cash <=> root.cfg-min-cash;
+            start-date <=> root.cfg-start-date;
+            initial <=> root.cfg-initial;
+            withdrawal <=> root.cfg-withdrawal;
+            t-stock <=> root.cfg-t-stock;
+            t-bond <=> root.cfg-t-bond;
+            t-gold <=> root.cfg-t-gold;
+            dirty <=> root.cfg-dirty;
+            save => { root.save-config(); }
+            revert => { root.revert-config(); }
+            add-row => { root.add-row(); }
+            remove-row(i) => { root.remove-row(i); }
+        }
+        if root.page == 2 && root.pre-fire: PreFirePage {
+            vertical-stretch: 1;
+            text: root.pre-fire-text;
+            can-start: root.pre-fire-can-start;
+            start => { root.start-fire(); }
+        }
+        if root.page == 2 && !root.pre-fire: FirePage {
+            vertical-stretch: 1;
+            v: root.fire;
+            rules: root.fire-rules;
+            sales: root.fire-sales;
+            busy: root.busy;
+            freq: root.fire-freq;
+            freq-changed(i) => { root.fire-freq-changed(i); }
+            refresh => { root.fire-refresh(); }
+            method => { root.show-method = true; }
+        }
+        Rectangle {
+            height: Theme.z(26px);
+            background: Theme.panel;
+            HorizontalLayout {
+                padding-left: Theme.z(16px);
+                padding-right: Theme.z(16px);
+                Text { text: root.status; color: Theme.muted; font-size: Theme.z(11px); vertical-alignment: center; overflow: elide; }
+            }
+        }
+    }
+    }
+
+    init => { keys.focus(); }
+
+    if root.show-method: MethodDialog {
+        review: root.fire-method-review;
+        profile: root.cfg-profile;
+        close => { root.show-method = false; }
+    }
+
+    if root.show-import: Rectangle {
+        background: Theme.overlay;
+        TouchArea { }
+        Rectangle {
+            width: Theme.z(620px);
+            height: Theme.z(250px);
+            background: Theme.panel;
+            border-radius: Theme.z(10px);
+            border-width: Theme.z(1px);
+            border-color: Theme.border;
+            VerticalLayout {
+                padding: Theme.z(20px);
+                spacing: Theme.z(12px);
+                HorizontalLayout {
+                    spacing: Theme.z(12px);
+                    Text {
+                        text: root.import-kind == 1 ? "Importa CSV generico" : "Importa Fideuram";
+                        color: Theme.text;
+                        font-size: Theme.z(16px);
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    ComboBox {
+                        model: ["Fideuram", "CSV generico"];
+                        current-index <=> root.import-kind;
+                    }
+                }
+                Text {
+                    text: root.import-kind == 1
+                        ? "Percorso del file CSV con intestazione: nome;isin;ticker;tipo;quantita;pmc;prezzo (vedi esempi/portafoglio_esempio.csv). Il portafoglio attuale verrà sostituito, aliquote e impostazioni FIRE restano."
+                        : "Percorso dell'export 'patrimonio' di Fideuram (.xls / .xlsx). Il portafoglio attuale verrà sostituito, aliquote e impostazioni FIRE restano.";
+                    color: Theme.muted;
+                    font-size: Theme.z(12px);
+                    wrap: word-wrap;
+                }
+                if root.import-kind == 0: LineEdit {
+                    text <=> root.import-path;
+                    placeholder-text: "/Users/utente/Downloads/patrimonio.xls";
+                    accepted => { root.do-import(root.import-path); }
+                }
+                if root.import-kind == 1: LineEdit {
+                    text <=> root.import-path-csv;
+                    placeholder-text: "/Users/utente/Downloads/portafoglio.csv";
+                    accepted => { root.do-import(root.import-path-csv); }
+                }
+                HorizontalLayout {
+                    spacing: Theme.z(10px);
+                    alignment: end;
+                    Button { text: "Annulla"; clicked => { root.show-import = false; } }
+                    Button { text: "Importa"; primary: true; clicked => { root.do-import(root.import-kind == 1 ? root.import-path-csv : root.import-path); } }
+                }
+            }
+        }
+    }
+
+    if root.show-phase-question: Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        background: Theme.overlay;
+        TouchArea { }
+        Rectangle {
+            width: min(root.width - 40px, Theme.z(600px));
+            height: min(root.height - 30px, Theme.z(215px));
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Theme.panel;
+            border-radius: Theme.z(10px);
+            border-width: Theme.z(1px);
+            border-color: Theme.border;
+            VerticalLayout {
+                padding: Theme.z(22px);
+                spacing: Theme.z(12px);
+                Text { text: "Sei già in FIRE?"; color: Theme.text; font-size: Theme.z(18px); font-weight: 800; }
+                Text {
+                    text: "decumuloFire serve durante il FIRE: ogni anno decide quanto spendere e cosa vendere. Se non ci sei ancora puoi usarlo per seguire il portafoglio e indicare quando inizierai: il FIRE partirà da quel giorno.";
+                    color: Theme.muted;
+                    font-size: Theme.z(12.5px);
+                    wrap: word-wrap;
+                    vertical-stretch: 1;
+                }
+                HorizontalLayout {
+                    spacing: Theme.z(10px);
+                    alignment: end;
+                    Button { text: "No, non ancora"; clicked => { root.answer-phase(false); } }
+                    Button { text: "Sì, sono in FIRE"; primary: true; clicked => { root.answer-phase(true); } }
+                }
+            }
+        }
+    }
+
+    if root.show-review-import: Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        background: Theme.overlay;
+        TouchArea { }
+        Rectangle {
+            width: min(root.width - 40px, Theme.z(640px));
+            height: min(root.height - 30px, Theme.z(205px));
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Theme.panel;
+            border-radius: Theme.z(10px);
+            border-width: Theme.z(1px);
+            border-color: Theme.border;
+            VerticalLayout {
+                padding: Theme.z(22px);
+                spacing: Theme.z(12px);
+                Text { text: root.import-title; color: Theme.text; font-size: Theme.z(18px); font-weight: 800; }
+                Text {
+                    text: root.import-text;
+                    color: Theme.muted;
+                    font-size: Theme.z(12.5px);
+                    wrap: word-wrap;
+                    vertical-stretch: 1;
+                }
+                HorizontalLayout {
+                    spacing: Theme.z(10px);
+                    alignment: end;
+                    Button { text: "Più tardi"; clicked => { root.show-review-import = false; } }
+                    Button { text: "Aggiorna a mano"; clicked => { root.show-review-import = false; root.revert-config(); root.page = 1; } }
+                    Button { text: "Importa CSV generico"; clicked => { root.show-review-import = false; root.import-kind = 1; root.show-import = true; } }
+                    Button { text: "Importa Fideuram"; primary: true; clicked => { root.show-review-import = false; root.import-kind = 0; root.show-import = true; } }
+                }
+            }
+        }
+    }
+
+    if root.show-profile: Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        background: Theme.overlay;
+        TouchArea { }
+        Rectangle {
+            width: min(root.width - 40px, Theme.z(1240px));
+            height: min(root.height - 30px, Theme.z(600px));
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Theme.panel;
+            border-radius: Theme.z(10px);
+            border-width: Theme.z(1px);
+            border-color: Theme.border;
+            VerticalLayout {
+                padding: Theme.z(22px);
+                spacing: Theme.z(12px);
+                Text { text: "Scegli il profilo di decumulo"; color: Theme.text; font-size: Theme.z(18px); font-weight: 800; }
+                Text {
+                    text: "Il profilo decide quanto la spesa reagisce ai mercati e quanto capitale resta alla fine. La scelta è definitiva e vale per tutto il FIRE: cambiarla guardando l'andamento dei mercati è proprio l'errore che una regola di decumulo deve evitare. Se non sai cosa scegliere, la Classica va bene per la maggior parte delle persone.";
+                    color: Theme.muted;
+                    font-size: Theme.z(12.5px);
+                    wrap: word-wrap;
+                }
+                Text { text: "Cosa conta di più per te?"; color: Theme.text; font-size: Theme.z(13.5px); font-weight: 700; }
+                HorizontalLayout {
+                    spacing: Theme.z(10px);
+                    ChoiceButton { text: "Lasciare capitale e proteggermi da una vita lunga"; selected: root.profile-answer == 0; clicked => { root.profile-answer = 0; } }
+                    ChoiceButton { text: "Un equilibrio tra spesa e protezione"; selected: root.profile-answer == 1; clicked => { root.profile-answer = 1; } }
+                    ChoiceButton { text: "Spendere di più: ho pensione o altri beni come rete"; selected: root.profile-answer == 2; clicked => { root.profile-answer = 2; } }
+                    ChoiceButton { text: "Spendere tutto entro i 93 anni"; selected: root.profile-answer == 3; clicked => { root.profile-answer = 3; } }
+                }
+                HorizontalLayout {
+                    spacing: Theme.z(14px);
+                    vertical-stretch: 1;
+                    ProfileCard {
+                        title: "Prudente";
+                        tagline: "Protegge il capitale, spesa più bassa";
+                        facts: root.profile-facts[0];
+                        body: "Taglia del 10% quando il tasso di prelievo supera l'IWR del 15%, aumenta del 5% sotto l'IWR − 25%. Massimo 130% della spesa iniziale.";
+                        highlighted: root.profile-answer == 0;
+                        choose => { root.choose-profile(0); }
+                    }
+                    ProfileCard {
+                        title: "Classica";
+                        tagline: "La regola di Guyton e Klinger";
+                        facts: root.profile-facts[1];
+                        recommended: true;
+                        body: "Taglia del 10% oltre l'IWR + 20%, aumenta del 10% sotto l'IWR − 20%. Massimo 150%. Negli ultimi 15 anni del piano non taglia più.";
+                        highlighted: root.profile-answer == 1 || root.profile-answer < 0;
+                        choose => { root.choose-profile(1); }
+                    }
+                    ProfileCard {
+                        title: "Dinamica";
+                        tagline: "Spesa più alta e stabile, capitale meno protetto";
+                        facts: root.profile-facts[2];
+                        body: "Taglia del 5% solo oltre l'IWR + 25%, aumenta del 10% sotto l'IWR − 15%. Massimo 175%. Negli ultimi 15 anni del piano non taglia più.";
+                        highlighted: root.profile-answer == 2;
+                        choose => { root.choose-profile(2); }
+                    }
+                    ProfileCard {
+                        title: "Die with zero";
+                        tagline: "Spende il capitale entro i 93 anni";
+                        facts: root.profile-facts[3];
+                        body: "Le soglie della Classica, misurate non sull'IWR ma su un obiettivo che ogni anno porta il capitale a una piccola riserva a 93 anni (4 anni del minimo non coperto dalla pensione), con un rendimento reale previsto del 3%. Massimo 300% e tagli attivi fino alla fine.";
+                        warning: "Adatta a chi ha una pensione che copre buona parte delle spese essenziali e non vuole lasciare eredità. Oltre i 93 anni restano solo pensione e riserva. I tagli possono arrivare anche dopo gli 80 anni.";
+                        highlighted: root.profile-answer == 3;
+                        choose => { root.choose-profile(3); }
+                    }
+                }
+                Text {
+                    text: root.profile-note;
+                    color: Theme.muted;
+                    font-size: Theme.z(11.5px);
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}

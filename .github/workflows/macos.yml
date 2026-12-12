@@ -1,0 +1,46 @@
+# Builds the macOS (Apple Silicon) package on a GitHub macOS runner, the only place with the Apple SDK.
+# Windows and Linux packages are still built locally with ./release.sh.
+# Start it by hand from the Actions tab, or push a version tag (e.g. v1.5.0).
+name: macOS
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-darwin
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: macos-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: macos-cargo-
+
+      - name: Test e pacchetto
+        run: ./release.sh mac
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decumuloFire-macos-arm64
+          path: |
+            dist/decumuloFire-*-macos-arm64.zip
+            dist/SHA256SUMS-*.txt
+          if-no-files-found: error
+          retention-days: 30
