@@ -1,6 +1,6 @@
 [package]
 name = "decumulofire"
-version = "1.7.1"
+version = "1.7.2"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "decumuloFire: portfolio dashboard and FIRE decumulation manager (importFideuram / importCSV + Yahoo Finance prices)"

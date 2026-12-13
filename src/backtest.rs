@@ -21,7 +21,7 @@ pub struct Setup {
     pub pension_age: i32,
     pub start_age: i32,
     pub max_age: i32,
-    /// Die with zero: years of minimum spending (minus pension) left at `max_age`.
+    /// Die-with-zero: years of minimum spending (minus pension) left at `max_age`.
     pub reserve_years: f64,
 }
 
@@ -29,10 +29,10 @@ impl Default for Setup {
     /// The example of the README.
     fn default() -> Self {
         Setup {
-            capital: 1_000_000.0,
+            capital: 700_000.0,
             iwr: 0.035,
-            floor: 25_200.0,
-            pension: 7_200.0,
+            floor: 18_000.0,
+            pension: 4_800.0,
             pension_age: 67,
             start_age: START_AGE,
             max_age: DEFAULT_MAX_AGE,
@@ -203,7 +203,7 @@ pub fn report() -> String {
     );
     let _ = writeln!(
         out,
-        "Die with zero punta a lasciare a {} anni {} anni di minimo non coperto dalla pensione ({}).\n",
+        "Die-with-zero punta a lasciare a {} anni {} anni di minimo non coperto dalla pensione ({}).\n",
         u.max_age,
         u.reserve_years,
         k(u.reserve_years * (u.floor - u.pension).max(0.0))

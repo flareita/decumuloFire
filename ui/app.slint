@@ -860,15 +860,15 @@ component MethodDialog inherits Rectangle {
                     }
                     MethodSection {
                         title: "1 · Primo anno";
-                        body: "Prelievo dal portafoglio = prelievo iniziale IWR (% del capitale) × capitale iniziale, es. 3,5% × 1.000.000 € = 35.000 €. La spesa S del primo anno è questo prelievo più l'eventuale pensione già in corso. L'IWR resta fisso per tutto il FIRE perché è la base dei guardrail.";
+                        body: "Prelievo dal portafoglio = prelievo iniziale IWR (% del capitale) × capitale iniziale, es. 3,5% × 700.000 € = 24.500 €. La spesa S del primo anno è questo prelievo più l'eventuale pensione già in corso. L'IWR resta fisso per tutto il FIRE perché è la base dei guardrail.";
                     }
                     MethodSection {
                         title: "2 · Revisione annuale";
-                        body: "Spesa indicizzata = S dell'anno prima × (1 + inflazione dall'ultima revisione). Tasso di prelievo WR = (spesa indicizzata − pensione) / portafoglio. Poi vale il primo ramo vero con le soglie del profilo: TAGLIO se WR supera la soglia di taglio (S dell'anno prima meno il taglio), CONGELA se l'anno è stato negativo e WR supera l'IWR (S resta quella dell'anno prima), PROSPERITÀ se WR scende sotto la soglia di aumento (indicizzata più l'aumento), altrimenti INDICIZZA. Prudente: taglio del 10% oltre IWR × 1,15, aumento del 5% sotto IWR × 0,75. Classica: taglio del 10% oltre IWR × 1,20, aumento del 10% sotto IWR × 0,80. Dinamica: taglio del 5% oltre IWR × 1,25, aumento del 10% sotto IWR × 0,85 e nessun CONGELA. Con Classica e Dinamica negli ultimi 15 anni del piano, che arriva a 93 anni, il taglio non si applica più. Die with zero usa le soglie della Classica ma al posto dell'IWR c'è un obiettivo che cambia ogni anno: la quota del portafoglio che, con un rendimento reale del 3% l'anno, lo porta a 93 anni a una riserva di 4 anni del minimo non coperto dalla pensione. Con Die with zero il taglio vale fino alla fine.";
+                        body: "Spesa indicizzata = S dell'anno prima × (1 + inflazione dall'ultima revisione). Tasso di prelievo WR = (spesa indicizzata − pensione) / portafoglio. Poi vale il primo ramo vero con le soglie del profilo: TAGLIO se WR supera la soglia di taglio (S dell'anno prima meno il taglio), CONGELA se l'anno è stato negativo e WR supera l'IWR (S resta quella dell'anno prima), PROSPERITÀ se WR scende sotto la soglia di aumento (indicizzata più l'aumento), altrimenti INDICIZZA. Prudente: taglio del 10% oltre IWR × 1,15, aumento del 5% sotto IWR × 0,75. Classica: taglio del 10% oltre IWR × 1,20, aumento del 10% sotto IWR × 0,80. Dinamica: taglio del 5% oltre IWR × 1,25, aumento del 10% sotto IWR × 0,85 e nessun CONGELA. Con Classica e Dinamica negli ultimi 15 anni del piano, che arriva a 93 anni, il taglio non si applica più. Die-with-zero usa le soglie della Classica ma al posto dell'IWR c'è un obiettivo che cambia ogni anno: la quota del portafoglio che, con un rendimento reale del 3% l'anno, lo porta a 93 anni a una riserva di 4 anni del minimo non coperto dalla pensione. Con Die-with-zero il taglio vale fino alla fine.";
                     }
                     MethodSection {
                         title: "3 · Minimo e massimo";
-                        body: "Infine S si limita tra il minimo reale (spesa minima mensile × 12, pensione inclusa, es. 25.200 €) e il massimo reale (130%, 150%, 175% o 300% della spesa iniziale con Prudente, Classica, Dinamica o Die with zero), entrambi rivalutati per l'inflazione dall'avvio. Il minimo prevale sempre sui guardrail.";
+                        body: "Infine S si limita tra il minimo reale (spesa minima mensile × 12, pensione inclusa, es. 18.000 €) e il massimo reale (130%, 150%, 175% o 300% della spesa iniziale con Prudente, Classica, Dinamica o Die-with-zero), entrambi rivalutati per l'inflazione dall'avvio. Il minimo prevale sempre sui guardrail.";
                     }
                     MethodSection {
                         title: "4 · Pensione";
@@ -895,6 +895,81 @@ component MethodDialog inherits Rectangle {
                     Text { text: root.review; color: Theme.text; font-size: Theme.z(13.5px); wrap: word-wrap; }
                     Rectangle { height: Theme.z(8px); }
                 }
+            }
+        }
+    }
+}
+
+component LinkLabel inherits Rectangle {
+    in property <string> label;
+    in property <string> url;
+    callback open(string);
+    width: t.preferred-width;
+    height: t.preferred-height;
+    horizontal-stretch: 0;
+    t := Text {
+        text: root.label;
+        color: Theme.accent;
+        font-size: Theme.z(13px);
+        vertical-alignment: center;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.open(root.url); }
+    }
+}
+
+component AboutDialog inherits Rectangle {
+    callback close();
+    callback open(string);
+    background: Theme.overlay;
+    TouchArea { }
+    Rectangle {
+        width: min(root.width - 80px, 640px);
+        height: Theme.z(440px);
+        background: Theme.panel;
+        border-radius: Theme.z(10px);
+        border-width: Theme.z(1px);
+        border-color: Theme.border;
+        VerticalLayout {
+            padding: Theme.z(20px);
+            spacing: Theme.z(10px);
+            HorizontalLayout {
+                Text { text: "Informazioni su decumuloFire"; color: Theme.text; font-size: Theme.z(18px); font-weight: 800; vertical-alignment: center; }
+                Rectangle { horizontal-stretch: 1; }
+                Button { text: "Chiudi"; clicked => { root.close(); } }
+            }
+            Text {
+                text: "Versione 1.7.2 · dashboard del portafoglio e gestione del decumulo FIRE, con import Fideuram e CSV generico e prezzi da Yahoo Finance.";
+                color: Theme.body;
+                font-size: Theme.z(13px);
+                wrap: word-wrap;
+            }
+            Rectangle { height: Theme.z(1px); background: Theme.border; }
+            Text { text: "Licenza"; color: Theme.accent; font-size: Theme.z(15px); font-weight: 700; }
+            Text {
+                text: "decumuloFire è software libero: puoi ridistribuirlo e/o modificarlo secondo i termini della GNU General Public License versione 3 o successiva (GPL-3.0-or-later), pubblicata dalla Free Software Foundation. Il programma è distribuito senza alcuna garanzia, nemmeno la garanzia implicita di commerciabilità o di idoneità a uno scopo particolare. Il testo completo della licenza è nel file LICENSE.";
+                color: Theme.body;
+                font-size: Theme.z(13px);
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                LinkLabel { label: "Testo della licenza GPL-3.0"; url: "https://www.gnu.org/licenses/gpl-3.0.html"; open(url) => { root.open(url); } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Rectangle { height: Theme.z(1px); background: Theme.border; }
+            Text { text: "Copyright"; color: Theme.accent; font-size: Theme.z(15px); font-weight: 700; }
+            Text { text: "Copyright © 2025 flare"; color: Theme.body; font-size: Theme.z(13px); wrap: word-wrap; }
+            HorizontalLayout {
+                LinkLabel { label: "https://www.flare.it/#/blog/guyton-klinger-die-with-zero"; url: "https://www.flare.it/#/blog/guyton-klinger-die-with-zero"; open(url) => { root.open(url); } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Rectangle { vertical-stretch: 1; }
+            Text {
+                text: "Progetto indipendente, non affiliato a Fideuram, Yahoo Finance o BCE.";
+                color: Theme.muted;
+                font-size: Theme.z(11.5px);
+                wrap: word-wrap;
             }
         }
     }
@@ -1064,6 +1139,7 @@ export component AppWindow inherits Window {
     in-out property <bool> cfg-dirty: false;
     in property <string> fire-method-review;
     in-out property <bool> show-method: false;
+    in-out property <bool> show-about: false;
     callback fire-freq-changed(int);
     callback fire-refresh();
 
@@ -1095,6 +1171,7 @@ export component AppWindow inherits Window {
     callback add-row();
     callback remove-row(int);
     callback quit();
+    callback open-url(string);
 
     MenuBar {
         Menu {
@@ -1116,6 +1193,11 @@ export component AppWindow inherits Window {
             MenuItem { title: "Tema chiaro / scuro"; activated => { root.toggle-theme(); } }
             MenuSeparator { }
             MenuItem { title: "Aggiorna prezzi"; activated => { root.refresh(); } }
+        }
+        Menu {
+            title: "Aiuto";
+            MenuItem { title: "Informazioni su decumuloFire"; activated => { root.show-about = true; } }
+            MenuItem { title: "Die-with-Zero sul blog di flare"; activated => { root.open-url("https://www.flare.it/#/blog/guyton-klinger-die-with-zero"); } }
         }
     }
 
@@ -1183,6 +1265,10 @@ export component AppWindow inherits Window {
                     }
                 }
                 Rectangle { width: Theme.z(8px); }
+                VerticalLayout {
+                    alignment: center;
+                    Button { text: "About"; clicked => { root.show-about = true; } }
+                }
                 if root.busy: Spinner { indeterminate: true; width: Theme.z(24px); }
                 VerticalLayout {
                     alignment: center;
@@ -1274,6 +1360,11 @@ export component AppWindow inherits Window {
         review: root.fire-method-review;
         profile: root.cfg-profile;
         close => { root.show-method = false; }
+    }
+
+    if root.show-about: AboutDialog {
+        close => { root.show-about = false; }
+        open(url) => { root.open-url(url); }
     }
 
     if root.show-import: Rectangle {
@@ -1477,7 +1568,7 @@ export component AppWindow inherits Window {
                         choose => { root.choose-profile(2); }
                     }
                     ProfileCard {
-                        title: "Die with zero";
+                        title: "Die-with-zero";
                         tagline: "Spende il capitale entro i 93 anni";
                         facts: root.profile-facts[3];
                         body: "Le soglie della Classica, misurate non sull'IWR ma su un obiettivo che ogni anno porta il capitale a una piccola riserva a 93 anni (4 anni del minimo non coperto dalla pensione), con un rendimento reale previsto del 3%. Massimo 300% e tagli attivi fino alla fine.";

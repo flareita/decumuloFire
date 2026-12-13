@@ -25,7 +25,7 @@ pub const IWR_WARNING: f64 = 0.045;
 pub const FLOOR_WARNING: f64 = 0.75;
 
 
-/// Die with Zero: the guardrails follow an amortization target that takes the portfolio down to a
+/// Die-with-Zero: the guardrails follow an amortization target that takes the portfolio down to a
 /// reserve at `max_age`, instead of the fixed IWR.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Dwz {
@@ -35,7 +35,7 @@ pub struct Dwz {
     pub reserve_real: f64,
 }
 
-/// Real return expected by the Die with Zero target: prudent against the about 5% of a balanced
+/// Real return expected by the Die-with-Zero target: prudent against the about 5% of a balanced
 /// portfolio in history (README 1.11), high enough not to push the spending to the last years.
 pub const DWZ_RETURN: f64 = 0.03;
 
@@ -54,7 +54,7 @@ pub fn amortization_rate(rate: f64, years: f64, reserve_share: f64) -> f64 {
 /// Guardrail parameters of a profile.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rules {
-    /// Cut when WR is above this multiple of the base rate (IWR or Die with Zero target).
+    /// Cut when WR is above this multiple of the base rate (IWR or Die-with-Zero target).
     pub cut: f64,
     /// Cut applied to the previous year's spending.
     pub cut_pct: f64,
@@ -113,7 +113,7 @@ impl Profile {
                 ceiling_mult: 1.75,
                 protect_end: true,
             },
-            // Classic thresholds on the Die with Zero target, ceiling 300% and cuts until the end:
+            // Classic thresholds on the Die-with-Zero target, ceiling 300% and cuts until the end:
             // the capital is planned to reach the reserve, so the last years need the brake most.
             Profile::DieWithZero => Rules { ceiling_mult: 3.0, protect_end: false, ..Profile::Classic.rules() },
         }
@@ -123,7 +123,7 @@ impl Profile {
             Profile::Prudent => "Prudente",
             Profile::Classic => "Classica",
             Profile::Dynamic => "Dinamica",
-            Profile::DieWithZero => "Die with zero",
+            Profile::DieWithZero => "Die-with-zero",
         }
     }
     pub fn key(&self) -> &'static str {
@@ -201,15 +201,15 @@ pub struct Params {
     pub rules: Rules,
     /// Last age of the plan (see `END_YEARS`).
     pub max_age: i32,
-    /// Die with Zero plan, None = guardrails on the fixed IWR.
+    /// Die-with-Zero plan, None = guardrails on the fixed IWR.
     pub dwz: Option<Dwz>,
-    /// Base rate of the year for the thresholds: the IWR, or the Die with Zero target (see `for_year`).
+    /// Base rate of the year for the thresholds: the IWR, or the Die-with-Zero target (see `for_year`).
     pub base: f64,
 }
 
 impl Params {
     /// Parameters of the decision at `age` with portfolio `value` (nominal) and cumulative index `cpi`:
-    /// with Die with Zero the base becomes the amortization target of the remaining years.
+    /// with Die-with-Zero the base becomes the amortization target of the remaining years.
     pub fn for_year(&self, age: i32, value: f64, cpi: f64) -> Params {
         let mut q = *self;
         if let (Some(d), true) = (self.dwz, age > 0) {
@@ -357,7 +357,7 @@ pub struct Fire {
     pub iwr: f64,             // initial withdrawal rate: % of the initial capital withdrawn in year 1
     pub profile: Option<Profile>, // chosen once, None = not chosen yet
     pub max_age: i32,         // last age of the plan (ini only)
-    pub reserve_years: f64,   // Die with Zero: years of minimum spending (minus pension) left at max_age (ini only)
+    pub reserve_years: f64,   // Die-with-Zero: years of minimum spending (minus pension) left at max_age (ini only)
     pub pre_fire: bool,       // before FIRE: no automatic start, FIRE starts on start_date (past or future)
     pub floor_monthly: f64,   // minimum monthly spending, real euros, pension included
     pub pension_monthly: f64, // net monthly pension, real euros (indexed)
@@ -602,12 +602,12 @@ impl Fire {
         self.iwr / 100.0 * cap + pension
     }
 
-    /// Real reserve at `max_age` with Die with Zero: the minimum spending the pension does not cover.
+    /// Real reserve at `max_age` with Die-with-Zero: the minimum spending the pension does not cover.
     pub fn reserve_real(&self) -> f64 {
         self.reserve_years * ((self.floor_monthly - self.pension_monthly) * 12.0).max(0.0)
     }
 
-    /// Die with Zero plan (needs the birth year and a started FIRE).
+    /// Die-with-Zero plan (needs the birth year and a started FIRE).
     pub fn dwz(&self) -> Option<Dwz> {
         if self.profile != Some(Profile::DieWithZero) || !self.started() || self.birth_year <= 1900 || self.initial_capital <= 0.0 {
             return None;
@@ -665,7 +665,7 @@ impl Fire {
             return Some("scegli il profilo di decumulo".into());
         }
         if self.profile == Some(Profile::DieWithZero) && self.birth_year <= 1900 {
-            return Some("imposta l'anno di nascita in Configurazione (serve a Die with zero)".into());
+            return Some("imposta l'anno di nascita in Configurazione (serve a Die-with-zero)".into());
         }
         let due = self.next_review().unwrap_or(today);
         if self.last_import.map(|d| d < due).unwrap_or(true) {
@@ -811,7 +811,7 @@ pub fn review(f: &Fire, p: &Portfolio, value: f64, today: NaiveDate) -> Review {
     let floor = params.floor_real * cpi;
     let ceiling = params.ceiling_real * cpi;
     let in_pension = age >= params.pension_age && f.birth_year > 1900;
-    // Thresholds of this decision (with Die with Zero they follow the target of the remaining years).
+    // Thresholds of this decision (with Die-with-Zero they follow the target of the remaining years).
     let yp = params.for_year(age, value, cpi);
     let due = f.review_due(today);
     let blocker = if due { f.review_blocker(today) } else { None };
@@ -1301,18 +1301,18 @@ mod tests {
     /// Example of the README (section 1.9): Classic profile, IWR 3,5%.
     #[test]
     fn classic_vectors() {
-        let p = params(Profile::Classic, 35_000.0, 25_200.0, 7_200.0);
+        let p = params(Profile::Classic, 24_500.0, 18_000.0, 4_800.0);
         #[rustfmt::skip]
         let cases: [(i32, f64, f64, f64, f64, f64, Branch, bool); 9] = [
-            (55, 0.02, 910_000.0, 0.01, 35_700.0000, 35_700.0000, Branch::Index, false),
-            (56, 0.03, 1_000_000.0, 0.12, 36_771.0000, 36_771.0000, Branch::Index, false),
-            (57, 0.025, 800_000.0, -0.17, 33_093.9000, 33_093.9000, Branch::Cut, false),
-            (58, 0.02, 740_000.0, -0.05, 29_784.5100, 29_784.5100, Branch::Cut, false),
-            (59, 0.03, 570_000.0, -0.20, 28_510.1301, 28_510.1301, Branch::Cut, true),
-            (60, 0.02, 1_290_000.0, 0.30, 31_988.3660, 31_988.3660, Branch::Prosperity, false),
-            (61, 0.02, 1_710_000.0, 0.25, 35_890.9466, 35_890.9466, Branch::Prosperity, false),
-            (67, 0.02, 1_140_000.0, 0.05, 40_269.6421, 31_625.3055, Branch::Prosperity, false),
-            (68, 0.06, 430_000.0, -0.10, 36_242.6779, 27_079.6811, Branch::Cut, false),
+            (55, 0.02, 640_000.0, 0.01, 24_990.0000, 24_990.0000, Branch::Index, false),
+            (56, 0.03, 700_000.0, 0.12, 25_739.7000, 25_739.7000, Branch::Index, false),
+            (57, 0.025, 560_000.0, -0.17, 23_165.7300, 23_165.7300, Branch::Cut, false),
+            (58, 0.02, 520_000.0, -0.05, 20_849.1570, 20_849.1570, Branch::Cut, false),
+            (59, 0.03, 400_000.0, -0.20, 20_364.3786, 20_364.3786, Branch::Cut, true),
+            (60, 0.02, 900_000.0, 0.30, 22_848.8328, 22_848.8328, Branch::Prosperity, false),
+            (61, 0.02, 1_200_000.0, 0.25, 25_636.3904, 25_636.3904, Branch::Prosperity, false),
+            (67, 0.02, 800_000.0, 0.05, 28_764.0301, 23_001.1390, Branch::Prosperity, false),
+            (68, 0.06, 300_000.0, -0.10, 25_887.6271, 19_778.9625, Branch::Cut, false),
         ];
         let mut dec = first_year(&p, 54);
         let mut cpi = 1.0;
@@ -1571,13 +1571,13 @@ mod tests {
 
     #[test]
     fn floor_warning_above_three_quarters_of_first_year_spending() {
-        // 1M at 3.5% = 35,000 a year: 2,100 a month (72%) is fine, 2,300 (79%) is not.
-        let mut f = Fire { iwr: 3.5, initial_capital: 1_000_000.0, floor_monthly: 2100.0, ..Default::default() };
+        // 700k at 3.5% = 24,500 a year: 1,500 a month (73%) is fine, 1,600 (78%) is not.
+        let mut f = Fire { iwr: 3.5, initial_capital: 700_000.0, floor_monthly: 1500.0, ..Default::default() };
         assert!(f.floor_warning().is_none());
-        f.floor_monthly = 2300.0;
+        f.floor_monthly = 1600.0;
         assert!(f.floor_warning().is_some_and(|w| w.contains("78")));
         // Once started, the stored first-year spending is the reference.
-        f.initial_spending = 40_000.0;
+        f.initial_spending = 30_000.0;
         assert!(f.floor_warning().is_none());
         // Nothing to compare with yet.
         let g = Fire { floor_monthly: 1500.0, ..Default::default() };

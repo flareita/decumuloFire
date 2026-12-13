@@ -848,6 +848,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let _ = slint::quit_event_loop();
     });
 
+    ui.on_open_url(|url| {
+        let url = url.to_string();
+        #[cfg(target_os = "linux")]
+        let _ = std::process::Command::new("xdg-open").arg(&url).spawn();
+        #[cfg(target_os = "macos")]
+        let _ = std::process::Command::new("open").arg(&url).spawn();
+        #[cfg(target_os = "windows")]
+        let _ = std::process::Command::new("cmd").args(["/C", "start", "", &url]).spawn();
+        #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+        { let _ = url; }
+    });
+
     {
         let (app, weak) = (app.clone(), ui.as_weak());
         ui.on_refresh(move || {
@@ -1083,6 +1095,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else if page == 8 {
             ui.set_page(2);
             ui.set_show_method(true);
+        } else if page == 15 {
+            ui.set_show_profile(false);
+            ui.set_show_phase_question(false);
+            ui.set_show_review_import(false);
+            ui.set_pre_fire(false);
+            ui.set_show_about(true);
+            ui.set_page(0);
         } else {
             ui.set_page(page);
         }
